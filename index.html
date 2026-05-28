@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>RasodaTrack – Kitchen Inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Noto+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* ===================== DESIGN TOKENS ===================== */
+:root {
+  --saffron:   #F4A300;
+  --turmeric:  #E8891A;
+  --chili:     #D94F2B;
+  --mint:      #2BAD72;
+  --cream:     #FEF6E4;
+  --paper:     #FFFDF7;
+  --ink:       #1A1209;
+  --muted:     #7A6A50;
+  --border:    #E8DCC8;
+  --card:      #FFFFFF;
+  --low:       #D94F2B;
+  --mid:       #F4A300;
+  --ok:        #2BAD72;
+  --shadow:    0 2px 12px rgba(26,18,9,.10);
+  --radius:    16px;
+  --font-head: 'Baloo 2', cursive;
+  --font-body: 'Noto Sans', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--cream); font-family: var(--font-body); color: var(--ink); }
+
+/* ===================== LAYOUT ===================== */
+#app { max-width: 430px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; position: relative; background: var(--cream); }
+
+/* ===================== TOP BAR ===================== */
+.topbar {
+  background: var(--saffron);
+  padding: 18px 20px 14px;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+.topbar h1 { font-family: var(--font-head); font-size: 22px; font-weight: 800; color: var(--ink); letter-spacing: -0.3px; }
+.topbar .subtitle { font-size: 12px; color: rgba(26,18,9,.6); font-weight: 500; }
+.topbar-row { display: flex; justify-content: space-between; align-items: center; }
+
+/* ===================== NAV TABS ===================== */
+.nav-tabs {
+  display: flex; background: var(--card);
+  border-bottom: 2px solid var(--border);
+  position: sticky; top: 68px; z-index: 99;
+}
+.nav-tab {
+  flex: 1; padding: 12px 6px 10px; text-align: center; cursor: pointer;
+  font-family: var(--font-head); font-size: 13px; font-weight: 600; color: var(--muted);
+  border-bottom: 3px solid transparent; transition: all .2s; user-select: none;
+}
+.nav-tab.active { color: var(--saffron); border-bottom-color: var(--saffron); }
+.nav-tab .tab-icon { font-size: 18px; display: block; }
+
+/* ===================== CONTENT ===================== */
+.screen { display: none; flex: 1; padding: 16px; animation: fadeIn .25s ease; }
+.screen.active { display: block; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+/* ===================== CARDS ===================== */
+.card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); }
+
+/* ===================== INGREDIENT CARD ===================== */
+.ing-card { padding: 14px 16px; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.ing-card:active { transform: scale(.98); }
+.ing-header { display: flex; align-items: center; justify-content: space-between; }
+.ing-name { font-family: var(--font-head); font-size: 18px; font-weight: 700; }
+.ing-badge {
+  font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; letter-spacing: .4px;
+}
+.badge-ok   { background: #E6F8EF; color: var(--mint); }
+.badge-mid  { background: #FFF3D6; color: var(--turmeric); }
+.badge-low  { background: #FDEAE5; color: var(--chili); }
+
+.ing-stats { display: flex; gap: 16px; margin-top: 10px; }
+.stat { flex: 1; }
+.stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
+.stat-value { font-size: 20px; font-weight: 700; font-family: var(--font-head); margin-top: 1px; }
+
+.progress-bar { height: 6px; background: var(--border); border-radius: 10px; margin-top: 10px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 10px; transition: width .5s ease; }
+.fill-ok  { background: var(--mint); }
+.fill-mid { background: var(--saffron); }
+.fill-low { background: var(--chili); }
+
+/* ===================== ALERT STRIP ===================== */
+.alert-strip { background: #FDEAE5; border: 1px solid #F5C0B0; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+.alert-strip .alert-icon { font-size: 22px; }
+.alert-strip .alert-text { font-size: 13px; font-weight: 600; color: var(--chili); }
+
+/* ===================== SECTION HEADER ===================== */
+.section-header { font-family: var(--font-head); font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 18px 0 10px; }
+
+/* ===================== FAB ===================== */
+.fab {
+  position: fixed; bottom: 88px; right: calc(50% - 215px + 16px);
+  width: 58px; height: 58px; border-radius: 50%; background: var(--saffron);
+  border: none; font-size: 28px; color: var(--ink); cursor: pointer;
+  box-shadow: 0 4px 20px rgba(244,163,0,.5); display: flex; align-items: center; justify-content: center;
+  transition: transform .15s, box-shadow .15s; z-index: 200;
+}
+.fab:active { transform: scale(.93); box-shadow: 0 2px 10px rgba(244,163,0,.4); }
+
+/* ===================== MODAL ===================== */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 500;
+  align-items: flex-end; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--paper); border-radius: 24px 24px 0 0; padding: 24px 20px 32px;
+  width: 100%; max-width: 430px; max-height: 92vh; overflow-y: auto;
+  animation: slideUp .3s cubic-bezier(.25,.8,.25,1);
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-title { font-family: var(--font-head); font-size: 22px; font-weight: 800; margin-bottom: 20px; }
+.modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+
+/* ===================== FORM ELEMENTS ===================== */
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; display: block; margin-bottom: 6px; }
+.form-input, .form-select {
+  width: 100%; padding: 14px 16px; border: 2px solid var(--border); border-radius: 12px;
+  font-size: 16px; font-family: var(--font-body); background: var(--card); color: var(--ink);
+  outline: none; transition: border-color .2s;
+}
+.form-input:focus, .form-select:focus { border-color: var(--saffron); }
+.form-row { display: flex; gap: 10px; }
+.form-row .form-group { flex: 1; }
+
+/* ===================== BUTTONS ===================== */
+.btn {
+  width: 100%; padding: 16px; border: none; border-radius: 14px; font-size: 17px;
+  font-family: var(--font-head); font-weight: 700; cursor: pointer; transition: all .15s;
+  letter-spacing: .2px;
+}
+.btn-primary { background: var(--saffron); color: var(--ink); }
+.btn-primary:active { background: var(--turmeric); transform: scale(.98); }
+.btn-ghost { background: transparent; color: var(--muted); font-size: 15px; margin-top: 6px; }
+.btn-danger { background: #FDEAE5; color: var(--chili); margin-top: 6px; }
+
+/* ===================== HISTORY SCREEN ===================== */
+.history-group { margin-bottom: 20px; }
+.history-group-title { font-family: var(--font-head); font-size: 16px; font-weight: 700; padding: 8px 12px; background: var(--saffron); border-radius: 10px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.history-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--card); border-radius: 10px; margin-bottom: 6px; border: 1px solid var(--border); }
+.history-qty { font-family: var(--font-head); font-size: 17px; font-weight: 700; color: var(--mint); }
+.history-date { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* ===================== SETTINGS SCREEN ===================== */
+.setting-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: var(--card); border-radius: 12px; margin-bottom: 8px; border: 1px solid var(--border); }
+.setting-label { font-weight: 600; font-size: 15px; }
+.setting-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.toggle { width: 46px; height: 26px; border-radius: 13px; border: none; cursor: pointer; position: relative; transition: background .2s; }
+.toggle.on { background: var(--mint); }
+.toggle.off { background: var(--border); }
+.toggle::after { content:''; position:absolute; width:20px;height:20px;background:#fff;border-radius:50%;top:3px;transition:left .2s; }
+.toggle.on::after { left: 23px; }
+.toggle.off::after { left: 3px; }
+
+/* ===================== EMPTY STATE ===================== */
+.empty-state { text-align: center; padding: 50px 20px; }
+.empty-icon { font-size: 60px; margin-bottom: 16px; }
+.empty-title { font-family: var(--font-head); font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+.empty-sub { font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+/* ===================== SUMMARY ROW ===================== */
+.summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.summary-card { background: var(--card); border-radius: 14px; padding: 14px; border: 1px solid var(--border); text-align: center; }
+.summary-num { font-family: var(--font-head); font-size: 30px; font-weight: 800; }
+.summary-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; margin-top: 2px; }
+
+/* ===================== NOTIFICATION TOAST ===================== */
+.toast {
+  position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-20px);
+  background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 30px;
+  font-size: 14px; font-weight: 600; z-index: 999; opacity: 0; transition: all .3s;
+  white-space: nowrap; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ===================== BOTTOM NAV SPACING ===================== */
+.bottom-space { height: 80px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-row">
+      <div>
+        <h1>🥘 RasodaTrack</h1>
+        <div class="subtitle">Aapke rasode ka hisaab</div>
+      </div>
+      <div id="notif-bell" style="font-size:24px;cursor:pointer;" onclick="runDailyCheck()">🔔</div>
+    </div>
+  </div>
+
+  <!-- NAVIGATION TABS -->
+  <div class="nav-tabs">
+    <div class="nav-tab active" data-screen="home" onclick="switchTab('home',this)">
+      <span class="tab-icon">🏠</span>Inventory
+    </div>
+    <div class="nav-tab" data-screen="history" onclick="switchTab('history',this)">
+      <span class="tab-icon">📋</span>History
+    </div>
+    <div class="nav-tab" data-screen="settings" onclick="switchTab('settings',this)">
+      <span class="tab-icon">⚙️</span>Settings
+    </div>
+  </div>
+
+  <!-- ===== HOME / INVENTORY SCREEN ===== -->
+  <div id="screen-home" class="screen active">
+    <div id="alert-container"></div>
+    <div class="summary-grid" id="summary-grid"></div>
+    <div id="ingredient-list"></div>
+    <div class="bottom-space"></div>
+  </div>
+
+  <!-- ===== HISTORY SCREEN ===== -->
+  <div id="screen-history" class="screen">
+    <p class="section-header">Purchase History</p>
+    <div id="history-list"></div>
+    <div class="bottom-space"></div>
+  </div>
+
+  <!-- ===== SETTINGS SCREEN ===== -->
+  <div id="screen-settings" class="screen">
+    <p class="section-header">Notifications</p>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Low Stock Alerts</div>
+        <div class="setting-sub">Notify when stock runs low</div>
+      </div>
+      <button class="toggle on" id="toggle-notif" onclick="toggleSetting('notifications')"></button>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Daily Check</div>
+        <div class="setting-sub">Background check every morning</div>
+      </div>
+      <button class="toggle on" id="toggle-daily" onclick="toggleSetting('dailyCheck')"></button>
+    </div>
+
+    <p class="section-header">Firestore Schema</p>
+    <div class="card" style="font-family:monospace;font-size:11px;line-height:1.7;color:#5A4A30;overflow-x:auto;">
+      <b style="color:var(--saffron)">// ingredients/{id}</b><br>
+      { name, unit, lowThreshold,<br>
+      &nbsp;&nbsp;avgDailyUsage, lastUpdated,<br>
+      &nbsp;&nbsp;currentStock, depletionDate }<br><br>
+      <b style="color:var(--saffron)">// purchase_history/{id}</b><br>
+      { ingredientId, quantity,<br>
+      &nbsp;&nbsp;purchaseDate, pricePerUnit }<br><br>
+      <b style="color:var(--saffron)">// settings/{userId}</b><br>
+      { notifications: bool,<br>
+      &nbsp;&nbsp;dailyCheck: bool,<br>
+      &nbsp;&nbsp;checkTime: "08:00" }
+    </div>
+
+    <p class="section-header">APK Build Steps</p>
+    <div class="card" style="font-size:12px;line-height:1.9;color:var(--muted);">
+      1. <b>flutter pub get</b><br>
+      2. Add google-services.json to android/app/<br>
+      3. Enable Firestore in Firebase Console<br>
+      4. <b>flutter build apk --release</b><br>
+      5. APK at build/app/outputs/flutter-apk/<br>
+      6. Enable "Unknown sources" on Android<br>
+      7. Install APK directly on device
+    </div>
+    <div class="bottom-space"></div>
+  </div>
+
+  <!-- FAB -->
+  <button class="fab" onclick="openAddModal()">＋</button>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ADD INGREDIENT MODAL -->
+  <div class="modal-overlay" id="modal-add">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-title">➕ Add Stock</div>
+
+      <div class="form-group">
+        <label class="form-label">Ingredient Name</label>
+        <input id="inp-name" class="form-input" placeholder="e.g. Atta, Chawal, Dal..." list="ing-suggestions" />
+        <datalist id="ing-suggestions">
+          <option value="Atta (Wheat Flour)"><option value="Chawal (Rice)"><option value="Toor Dal">
+          <option value="Chana Dal"><option value="Moong Dal"><option value="Sarso Tel (Mustard Oil)">
+          <option value="Sunflower Tel"><option value="Namak (Salt)"><option value="Haldi (Turmeric)">
+          <option value="Mirch (Red Chili)"><option value="Jeera (Cumin)"><option value="Dhaniya (Coriander)">
+          <option value="Cheeni (Sugar)"><option value="Maida"><option value="Besan">
+        </datalist>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Quantity</label>
+          <input id="inp-qty" class="form-input" type="number" placeholder="e.g. 5" min="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Unit</label>
+          <select id="inp-unit" class="form-select">
+            <option value="kg">kg</option>
+            <option value="g">g</option>
+            <option value="L">L</option>
+            <option value="mL">mL</option>
+            <option value="pcs">pcs</option>
+            <option value="packets">packets</option>
+            <option value="dozen">dozen</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Purchase Date</label>
+          <input id="inp-date" class="form-input" type="date" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Low Stock Alert At</label>
+          <input id="inp-threshold" class="form-input" type="number" placeholder="e.g. 1" min="0" />
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="addIngredient()">✅ Save to Inventory</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-add')">Cancel</button>
+    </div>
+  </div>
+
+  <!-- DETAIL MODAL -->
+  <div class="modal-overlay" id="modal-detail">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div id="detail-content"></div>
+      <button class="btn btn-primary" onclick="openRestockFromDetail()">🛒 Add New Stock</button>
+      <button class="btn btn-danger" onclick="deleteIngredientFromDetail()">🗑 Remove Ingredient</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-detail')">Close</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ================================================================
+// DATA LAYER — Simulated Firestore (localStorage persistence)
+// ================================================================
+const DB = {
+  get ingredients() { return JSON.parse(localStorage.getItem('rt_ingredients') || '[]'); },
+  set ingredients(v) { localStorage.setItem('rt_ingredients', JSON.stringify(v)); },
+  get purchases() { return JSON.parse(localStorage.getItem('rt_purchases') || '[]'); },
+  set purchases(v) { localStorage.setItem('rt_purchases', JSON.stringify(v)); },
+  get settings() { return JSON.parse(localStorage.getItem('rt_settings') || '{"notifications":true,"dailyCheck":true}'); },
+  set settings(v) { localStorage.setItem('rt_settings', JSON.stringify(v)); },
+};
+
+// ================================================================
+// SEED DUMMY DATA (first load only)
+// ================================================================
+function seedData() {
+  if (DB.ingredients.length > 0) return;
+  const now = new Date();
+  const daysAgo = (d) => { const dt = new Date(now); dt.setDate(dt.getDate()-d); return dt.toISOString().split('T')[0]; };
+
+  const seeds = [
+    { id:'i1', name:'Atta (Wheat Flour)', unit:'kg', lowThreshold:2, avgDailyUsage:0.33 },
+    { id:'i2', name:'Chawal (Rice)', unit:'kg', lowThreshold:1, avgDailyUsage:0.2 },
+    { id:'i3', name:'Toor Dal', unit:'kg', lowThreshold:0.5, avgDailyUsage:0.08 },
+    { id:'i4', name:'Sarso Tel', unit:'L', lowThreshold:0.5, avgDailyUsage:0.05 },
+    { id:'i5', name:'Cheeni (Sugar)', unit:'kg', lowThreshold:0.5, avgDailyUsage:0.04 },
+  ];
+
+  const pHistory = [
+    { id:'p1', ingredientId:'i1', quantity:10, purchaseDate: daysAgo(30), unit:'kg' },
+    { id:'p2', ingredientId:'i1', quantity:10, purchaseDate: daysAgo(60), unit:'kg' },
+    { id:'p3', ingredientId:'i2', quantity:5, purchaseDate: daysAgo(25), unit:'kg' },
+    { id:'p4', ingredientId:'i2', quantity:5, purchaseDate: daysAgo(50), unit:'kg' },
+    { id:'p5', ingredientId:'i3', quantity:2, purchaseDate: daysAgo(25), unit:'kg' },
+    { id:'p6', ingredientId:'i4', quantity:2, purchaseDate: daysAgo(40), unit:'L' },
+    { id:'p7', ingredientId:'i4', quantity:1, purchaseDate: daysAgo(10), unit:'L' },
+    { id:'p8', ingredientId:'i5', quantity:1, purchaseDate: daysAgo(25), unit:'kg' },
+  ];
+
+  DB.purchases = pHistory;
+  // Calculate current stock from purchases and usage
+  const ings = seeds.map(s => {
+    const myPurchases = pHistory.filter(p => p.ingredientId === s.id);
+    const totalBought = myPurchases.reduce((a,p) => a+p.quantity, 0);
+    const lastDate = myPurchases[0] ? new Date(myPurchases[0].purchaseDate) : new Date();
+    const daysSinceLast = Math.floor((new Date() - lastDate)/(1000*60*60*24));
+    const consumed = daysSinceLast * s.avgDailyUsage;
+    const currentStock = Math.max(0, totalBought - consumed - (Math.random()*2));
+    return { ...s, currentStock: Math.round(currentStock*100)/100, lastUpdated: now.toISOString() };
+  });
+  DB.ingredients = ings;
+}
+
+// ================================================================
+// CONSUMPTION ENGINE
+// ================================================================
+const ConsumptionService = {
+  // Recalculate avg daily usage from purchase history
+  recalculate(ingredientId) {
+    const purchases = DB.purchases
+      .filter(p => p.ingredientId === ingredientId)
+      .sort((a,b) => new Date(a.purchaseDate) - new Date(b.purchaseDate));
+
+    if (purchases.length < 2) return null;
+
+    let totalQty = 0, totalDays = 0;
+    for (let i = 1; i < purchases.length; i++) {
+      const days = (new Date(purchases[i].purchaseDate) - new Date(purchases[i-1].purchaseDate)) / (1000*60*60*24);
+      if (days > 0) { totalQty += purchases[i-1].quantity; totalDays += days; }
+    }
+    return totalDays > 0 ? Math.round((totalQty / totalDays) * 1000) / 1000 : null;
+  },
+
+  // Days remaining from current stock and avg usage
+  daysRemaining(currentStock, avgDailyUsage) {
+    if (!avgDailyUsage || avgDailyUsage <= 0) return 999;
+    return Math.floor(currentStock / avgDailyUsage);
+  },
+
+  // Status: ok / mid / low
+  stockStatus(currentStock, threshold) {
+    if (currentStock <= threshold) return 'low';
+    if (currentStock <= threshold * 2.5) return 'mid';
+    return 'ok';
+  },
+
+  // Predicted depletion date
+  depletionDate(currentStock, avgDailyUsage) {
+    const days = this.daysRemaining(currentStock, avgDailyUsage);
+    if (days >= 999) return 'Unknown';
+    const d = new Date(); d.setDate(d.getDate() + days);
+    return d.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+  }
+};
+
+// ================================================================
+// NOTIFICATION SERVICE
+// ================================================================
+const NotifService = {
+  async requestPermission() {
+    if ('Notification' in window) {
+      const perm = await Notification.requestPermission();
+      return perm === 'granted';
+    }
+    return false;
+  },
+
+  send(title, body) {
+    const s = DB.settings;
+    if (!s.notifications) return;
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(title, { body, icon: '🥘' });
+    }
+    showToast(`🔔 ${title}: ${body}`);
+  },
+
+  runDailyCheck() {
+    const ings = DB.ingredients;
+    const alerts = ings.filter(i => {
+      const status = ConsumptionService.stockStatus(i.currentStock, i.lowThreshold);
+      return status === 'low';
+    });
+    alerts.forEach(i => {
+      this.send(`Low Stock: ${i.name}`, `Only ${i.currentStock}${i.unit} left! Please restock.`);
+    });
+    if (alerts.length === 0) showToast('✅ All stocks are sufficient!');
+    localStorage.setItem('rt_lastCheck', new Date().toISOString());
+  }
+};
+
+// ================================================================
+// STATE
+// ================================================================
+let selectedIngredientId = null;
+
+// ================================================================
+// UI — INVENTORY SCREEN
+// ================================================================
+function renderHome() {
+  const ings = DB.ingredients;
+  const low = ings.filter(i => ConsumptionService.stockStatus(i.currentStock, i.lowThreshold) === 'low');
+  const mid = ings.filter(i => ConsumptionService.stockStatus(i.currentStock, i.lowThreshold) === 'mid');
+
+  // Alerts
+  const alertEl = document.getElementById('alert-container');
+  alertEl.innerHTML = '';
+  if (low.length > 0) {
+    alertEl.innerHTML = `
+      <div class="alert-strip">
+        <span class="alert-icon">⚠️</span>
+        <span class="alert-text">${low.length} item${low.length>1?'s':''} critically low! ${low.map(i=>i.name.split('(')[0].trim()).join(', ')}</span>
+      </div>`;
+  }
+
+  // Summary
+  const summary = document.getElementById('summary-grid');
+  summary.innerHTML = `
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--mint)">${ings.length}</div>
+      <div class="summary-label">Total Items</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--chili)">${low.length + mid.length}</div>
+      <div class="summary-label">Need Attention</div>
+    </div>`;
+
+  // List
+  const list = document.getElementById('ingredient-list');
+  if (ings.length === 0) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">🫙</div>
+      <div class="empty-title">Rasoda Khali Hai!</div>
+      <div class="empty-sub">Tap ＋ to add your first ingredient and start tracking your kitchen stock.</div>
+    </div>`;
+    return;
+  }
+
+  // Sort: low first, then mid, then ok
+  const sorted = [...ings].sort((a,b) => {
+    const order = { low:0, mid:1, ok:2 };
+    return order[ConsumptionService.stockStatus(a.currentStock,a.lowThreshold)] - order[ConsumptionService.stockStatus(b.currentStock,b.lowThreshold)];
+  });
+
+  list.innerHTML = sorted.map(ing => {
+    const status = ConsumptionService.stockStatus(ing.currentStock, ing.lowThreshold);
+    const days = ConsumptionService.daysRemaining(ing.currentStock, ing.avgDailyUsage);
+    const maxStock = DB.purchases.filter(p=>p.ingredientId===ing.id).reduce((a,p)=>Math.max(a,p.quantity),0) || ing.currentStock;
+    const pct = Math.min(100, Math.round((ing.currentStock / (maxStock || 1)) * 100));
+    const badgeClass = status === 'ok' ? 'badge-ok' : status === 'mid' ? 'badge-mid' : 'badge-low';
+    const badgeText = status === 'ok' ? '✅ Good' : status === 'mid' ? '⚠️ Getting Low' : '🔴 Restock!';
+    const fillClass = status === 'ok' ? 'fill-ok' : status === 'mid' ? 'fill-mid' : 'fill-low';
+    const daysText = days >= 999 ? 'N/A' : `~${days} days`;
+
+    return `<div class="card ing-card" onclick="openDetail('${ing.id}')">
+      <div class="ing-header">
+        <span class="ing-name">${ing.name}</span>
+        <span class="ing-badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="ing-stats">
+        <div class="stat">
+          <div class="stat-label">In Stock</div>
+          <div class="stat-value">${ing.currentStock} <span style="font-size:13px;color:var(--muted)">${ing.unit}</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Days Left</div>
+          <div class="stat-value" style="color:${status==='low'?'var(--chili)':status==='mid'?'var(--turmeric)':'var(--mint)'}">${daysText}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Daily Use</div>
+          <div class="stat-value" style="font-size:15px;margin-top:6px">${ing.avgDailyUsage || '?'} <span style="font-size:11px;color:var(--muted)">${ing.unit}/day</span></div>
+        </div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill ${fillClass}" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ================================================================
+// UI — HISTORY SCREEN
+// ================================================================
+function renderHistory() {
+  const ings = DB.ingredients;
+  const purchases = DB.purchases.sort((a,b) => new Date(b.purchaseDate) - new Date(a.purchaseDate));
+  const el = document.getElementById('history-list');
+
+  if (purchases.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">No History Yet</div><div class="empty-sub">Your purchase history will appear here once you add ingredients.</div></div>`;
+    return;
+  }
+
+  const grouped = {};
+  purchases.forEach(p => {
+    const ing = ings.find(i => i.id === p.ingredientId);
+    const name = ing ? ing.name : 'Unknown';
+    if (!grouped[name]) grouped[name] = [];
+    grouped[name].push(p);
+  });
+
+  el.innerHTML = Object.entries(grouped).map(([name, entries]) => {
+    const rows = entries.map(e => {
+      const d = new Date(e.purchaseDate).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+      return `<div class="history-row">
+        <div>
+          <div style="font-weight:600">Purchased</div>
+          <div class="history-date">📅 ${d}</div>
+        </div>
+        <div class="history-qty">+${e.quantity} ${e.unit||''}</div>
+      </div>`;
+    }).join('');
+    return `<div class="history-group">
+      <div class="history-group-title">🥄 ${name}</div>
+      ${rows}
+    </div>`;
+  }).join('');
+}
+
+// ================================================================
+// DETAIL MODAL
+// ================================================================
+function openDetail(id) {
+  selectedIngredientId = id;
+  const ing = DB.ingredients.find(i => i.id === id);
+  const status = ConsumptionService.stockStatus(ing.currentStock, ing.lowThreshold);
+  const days = ConsumptionService.daysRemaining(ing.currentStock, ing.avgDailyUsage);
+  const depletion = ConsumptionService.depletionDate(ing.currentStock, ing.avgDailyUsage);
+  const purchases = DB.purchases.filter(p => p.ingredientId === id).sort((a,b) => new Date(b.purchaseDate)-new Date(a.purchaseDate));
+  const statusColor = status === 'ok' ? 'var(--mint)' : status === 'mid' ? 'var(--turmeric)' : 'var(--chili)';
+  const statusEmoji = status === 'ok' ? '✅' : status === 'mid' ? '⚠️' : '🔴';
+
+  document.getElementById('detail-content').innerHTML = `
+    <div style="margin-bottom:16px">
+      <div style="font-family:var(--font-head);font-size:24px;font-weight:800">${ing.name}</div>
+      <div style="color:${statusColor};font-weight:700;font-size:15px;margin-top:4px">${statusEmoji} ${status === 'ok' ? 'Stock is Good' : status === 'mid' ? 'Getting Low' : 'Critically Low — Restock!'}</div>
+    </div>
+    <div class="summary-grid" style="margin-bottom:14px">
+      <div class="summary-card">
+        <div class="summary-num" style="color:${statusColor}">${ing.currentStock}</div>
+        <div class="summary-label">${ing.unit} remaining</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-num" style="font-size:22px;color:var(--turmeric)">${days >= 999 ? '?' : days}</div>
+        <div class="summary-label">Days left</div>
+      </div>
+    </div>
+    <div class="card" style="font-size:13px;line-height:2">
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Daily Usage</span> <b>${ing.avgDailyUsage || 'Not enough data'} ${ing.unit}/day</b></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Low Alert At</span> <b>${ing.lowThreshold} ${ing.unit}</b></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Runs Out By</span> <b>${depletion}</b></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Purchases</span> <b>${purchases.length} entries</b></div>
+    </div>
+    <div style="font-family:var(--font-head);font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:14px 0 8px">Recent Purchases</div>
+    ${purchases.slice(0,3).map(p => `<div class="history-row" style="margin-bottom:6px">
+      <div class="history-date">📅 ${new Date(p.purchaseDate).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</div>
+      <div class="history-qty">+${p.quantity} ${ing.unit}</div>
+    </div>`).join('') || '<div style="color:var(--muted);font-size:13px">No purchase history yet</div>'}
+  `;
+  document.getElementById('modal-detail').classList.add('open');
+}
+
+function openRestockFromDetail() {
+  const ing = DB.ingredients.find(i => i.id === selectedIngredientId);
+  closeModal('modal-detail');
+  setTimeout(() => {
+    document.getElementById('inp-name').value = ing.name;
+    document.getElementById('inp-unit').value = ing.unit;
+    document.getElementById('inp-threshold').value = ing.lowThreshold;
+    document.getElementById('inp-date').value = new Date().toISOString().split('T')[0];
+    document.getElementById('modal-add').classList.add('open');
+  }, 200);
+}
+
+function deleteIngredientFromDetail() {
+  if (!confirm('Remove this ingredient from tracking?')) return;
+  DB.ingredients = DB.ingredients.filter(i => i.id !== selectedIngredientId);
+  DB.purchases = DB.purchases.filter(p => p.ingredientId !== selectedIngredientId);
+  closeModal('modal-detail');
+  renderHome(); renderHistory();
+  showToast('🗑 Ingredient removed');
+}
+
+// ================================================================
+// ADD INGREDIENT LOGIC
+// ================================================================
+function openAddModal() {
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-qty').value = '';
+  document.getElementById('inp-unit').value = 'kg';
+  document.getElementById('inp-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('inp-threshold').value = '';
+  document.getElementById('modal-add').classList.add('open');
+}
+
+function addIngredient() {
+  const name = document.getElementById('inp-name').value.trim();
+  const qty = parseFloat(document.getElementById('inp-qty').value);
+  const unit = document.getElementById('inp-unit').value;
+  const date = document.getElementById('inp-date').value;
+  const threshold = parseFloat(document.getElementById('inp-threshold').value) || 0;
+
+  if (!name || isNaN(qty) || qty <= 0 || !date) {
+    showToast('⚠️ Please fill all required fields');
+    return;
+  }
+
+  const ings = DB.ingredients;
+  const existing = ings.find(i => i.name.toLowerCase() === name.toLowerCase());
+
+  if (existing) {
+    // Add stock to existing ingredient
+    const purchases = DB.purchases;
+    const newPurchase = { id: 'p'+Date.now(), ingredientId: existing.id, quantity: qty, purchaseDate: date, unit };
+    DB.purchases = [...purchases, newPurchase];
+
+    // Recalculate avg usage
+    const newAvg = ConsumptionService.recalculate(existing.id);
+
+    // Update stock
+    const updatedIngs = ings.map(i => {
+      if (i.id !== existing.id) return i;
+      const newStock = i.currentStock + qty;
+      return {
+        ...i, currentStock: Math.round(newStock*100)/100,
+        avgDailyUsage: newAvg || i.avgDailyUsage,
+        lowThreshold: threshold || i.lowThreshold,
+        lastUpdated: new Date().toISOString()
+      };
+    });
+    DB.ingredients = updatedIngs;
+    showToast(`✅ ${name} stock updated! +${qty} ${unit}`);
+  } else {
+    // New ingredient
+    const id = 'i' + Date.now();
+    const newIng = { id, name, unit, lowThreshold: threshold, avgDailyUsage: 0, currentStock: qty, lastUpdated: new Date().toISOString() };
+    const newPurchase = { id: 'p'+Date.now(), ingredientId: id, quantity: qty, purchaseDate: date, unit };
+    DB.ingredients = [...ings, newIng];
+    DB.purchases = [...DB.purchases, newPurchase];
+    showToast(`✅ ${name} added to inventory!`);
+  }
+
+  closeModal('modal-add');
+  renderHome(); renderHistory();
+
+  // Check for low stock after update
+  const updatedIng = DB.ingredients.find(i => i.name.toLowerCase() === name.toLowerCase());
+  if (updatedIng) {
+    const status = ConsumptionService.stockStatus(updatedIng.currentStock, updatedIng.lowThreshold);
+    if (status === 'low') NotifService.send(`Low Stock: ${name}`, `Only ${updatedIng.currentStock} ${unit} remaining!`);
+  }
+}
+
+// ================================================================
+// NAVIGATION
+// ================================================================
+function switchTab(screen, el) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + screen).classList.add('active');
+  el.classList.add('active');
+  if (screen === 'history') renderHistory();
+  if (screen === 'home') renderHome();
+}
+
+// ================================================================
+// UTILS
+// ================================================================
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function toggleSetting(key) {
+  const s = DB.settings;
+  s[key] = !s[key];
+  DB.settings = s;
+  const id = key === 'notifications' ? 'toggle-notif' : 'toggle-daily';
+  const el = document.getElementById(id);
+  el.classList.toggle('on', s[key]);
+  el.classList.toggle('off', !s[key]);
+  showToast(s[key] ? `✅ ${key} enabled` : `🔕 ${key} disabled`);
+}
+
+function runDailyCheck() {
+  NotifService.requestPermission().then(() => NotifService.runDailyCheck());
+}
+
+// ================================================================
+// INIT
+// ================================================================
+seedData();
+renderHome();
+</script>
+</body>
+</html>
